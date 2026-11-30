@@ -506,17 +506,23 @@ def removeInterest(program_id, username):
     program_id: the primary id of the program the student is adding interest of
     username: unique value of a user to correctly identify them
     showFlash (optional form field): send "false" to suppress the flash message
+    isFromRoster (optional form field): if set, the success flash names the student (used by the roster page)
     """
     showFlash = request.form.get("showFlash", "true").lower() != "false"
+    isFromRoster = request.form.get("isFromRoster")
     try:
         removed = removeUserInterest(program_id, username)
+        programName = Program.get_by_id(program_id).programName
         if removed:
             if showFlash:
-                flash("Successfully removed " + Program.get_by_id(program_id).programName + " as an interest.", "success")
+                if isFromRoster:
+                    flash("Successfully removed interest for " + User.get_by_id(username).fullName + " from " + programName, "success")
+                else:
+                    flash("Successfully removed " + programName + " as an interest.", "success")
             return ""
         else:
             if showFlash:
-                flash("Was unable to remove " + Program.get_by_id(program_id).programName + " as an interest.", "danger")
+                flash("Was unable to remove " + programName + " as an interest.", "danger")
             return "Unable to remove interest", 500
     except Exception as e:
         print(e)
