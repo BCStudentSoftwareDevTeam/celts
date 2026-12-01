@@ -231,12 +231,16 @@ def laborAttendanceByTerm(term):
     email = fn.CONCAT(User.username, '@berea.edu').alias('email')
     meetingsAttended = fn.COUNT(fn.DISTINCT(Event.id)).alias('meetingsAttended')
 
-    validEvent = (
-        (EventParticipant.event == Event.id) &
+    # validEvent = (
+    #     (EventParticipant.event == Event.id) &
+    validMeeting = (
         (Event.term == term) &
         (Event.isLaborOnly == True) &
         (Event.deletionDate.is_null()) &
-        (Event.isCanceled == False))
+        (Event.isCanceled == False)
+     )
+    validEvent = (EventParticipant.event == Event.id) & validMeeting
+    
 
     CLTerm = Term.alias()
     laborMembers = (
