@@ -241,6 +241,11 @@ def laborAttendanceByTerm(term):
      )
     validEvent = (EventParticipant.event == Event.id) & validMeeting
     
+    meetings = list(
+        Event.select(Event.id, Event.name, Event.startDate)
+        .where(validMeeting, Event.startDate <= date.today())
+        .order_by(Event.startDate, Event.id)
+    )
 
     CLTerm = Term.alias()
     laborMembers = (
@@ -257,11 +262,10 @@ def laborAttendanceByTerm(term):
         .select(fullName, User.bnumber, email, meetingsAttended)
         .join(User)
         .switch(CeltsLabor)
-        .join(EventParticipant, JOIN.LEFT_OUTER, on=(CeltsLabor.user == EventParticipant.user))
+        .join(EventParticipant, JOIN.LEFT_OUTER, on=(CeltsLabor.user == EventParticipant.user))                                                                                                                                                    
         .join(Event, JOIN.LEFT_OUTER,on=validEvent)
         .where(CeltsLabor.user.in_(laborMembers))
         .group_by(CeltsLabor.user))
-
     nonLaborQuery = (
         EventParticipant
         .select(fullName, User.bnumber, email, meetingsAttended)
