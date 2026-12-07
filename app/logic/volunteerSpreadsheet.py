@@ -246,6 +246,10 @@ def laborAttendanceByTerm(term):
         .where(validMeeting, Event.startDate <= date.today())
         .order_by(Event.startDate, Event.id)
     )
+    meetingAttendance = [ 
+        fn.MAX(Case(None, ((Event.id == meeting.id, 1),), 0))
+        for meeting in meetings
+    ]
 
     CLTerm = Term.alias()
     laborMembers = (
