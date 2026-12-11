@@ -36,7 +36,7 @@ select.empty {
 }
 
 .scroll-container {
-    max-height: 100vh;
+    min-height: 100vh;
 }
 
 .bi-list {
@@ -141,4 +141,21 @@ form {
 .editIcon {
   position: relative;
   top: -4px;
+}
+
+#maincontent.extravaganza-layout {
+    container-type: inline-size;
+}
+
+#maincontent.extravaganza-layout > .flash_container {
+    position: fixed !important;
+    top: 1rem !important;
+    left: auto !important;
+    right: auto !important;
+    width: 100cqw;
+    max-width: none;
+    box-sizing: border-box;
+    margin: 0 !important;
+    transform: none;
+    z-index: 10 !important;
 }
