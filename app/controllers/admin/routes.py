@@ -39,6 +39,7 @@ from app.logic.participants import getParticipationStatusForTrainings, checkUser
 from app.logic.minor import getMinorInterest
 from app.logic.fileHandler import FileHandler
 from app.logic.bonner import getBonnerCohorts, makeBonnerXls, rsvpForBonnerCohort, addBonnerCohortToRsvpLog
+from app.logic.celtsLabor import inviteLaborStudentsToEvent
 from app.logic.serviceLearningCourses import parseUploadedFile, saveCourseParticipantsToDatabase, unapprovedCourses, approvedCourses, getImportedCourses, getInstructorCourses, editImportedCourses
 
 from app.controllers.admin import admin_bp
@@ -144,6 +145,16 @@ def createEvent(templateid, programid):
                 success, message, invitedCohorts = inviteCohortsToEvent(savedEvents[0], rsvpCohorts)
                 if not success:
                     flash(message, 'warning')
+
+            if request.form.get("inviteLaborStudents") and savedEvents[0].isLaborOnly:
+                # Weekly labor meetings are usually created as a series, so invite to every event in it
+                invitedStudents = []
+                for savedEvent in savedEvents:
+                    invitedStudents = inviteLaborStudentsToEvent(savedEvent)
+                if invitedStudents:
+                    createActivityLog(f"Invited {len(invitedStudents)} active labor students to {savedEvents[0].name}.")
+                else:
+                    flash(f"No active labor students were found for {savedEvents[0].term.description}.", 'warning')
 
             noun = ((eventData.get('isSeries')) and "Events" or "Event") # pluralize
             flash(f"{noun} successfully created!", 'success')
@@ -335,6 +346,13 @@ def eventDisplay(eventId):
         if savedEvents:
             rsvpCohorts = request.form.getlist("cohorts[]")
             updateEventCohorts(savedEvents[0], rsvpCohorts)
+            if request.form.get("inviteLaborStudents") and savedEvents[0].isLaborOnly:
+                invitedStudents = inviteLaborStudentsToEvent(savedEvents[0])
+                if invitedStudents:
+                    createActivityLog(f"Invited {len(invitedStudents)} active labor students to {savedEvents[0].name}.")
+                    flash(f"Invited {len(invitedStudents)} labor students.", "success")
+                else:
+                    flash("All active labor students for this term are already invited.", "info")
             flash("Event successfully updated!", "success")
             return redirect(url_for("admin.eventDisplay", eventId = event.id))
         else:
