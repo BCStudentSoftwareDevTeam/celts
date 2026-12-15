@@ -204,8 +204,7 @@ def saveEventToDb(newEventData, renewedEvent = False):
                 "timeStart":                    newEventData['timeStart'],
                 "timeEnd":                      newEventData['timeEnd'],
                 "location":                     newEventData['location'],
-                "isFoodProvided" :              newEventData['isFoodProvided'],                
-                "isLaborOnly" :                 newEventData['isLaborOnly'],                
+                "isFoodProvided" :              newEventData['isFoodProvided'],
                 "allowsLabor" :                 newEventData['allowsLabor'],
                 "isTraining":                   newEventData['isTraining'],
                 "isEngagement":                 newEventData['isEngagement'],
@@ -228,7 +227,8 @@ def saveEventToDb(newEventData, renewedEvent = False):
             eventData['isRepeating'] = bool(newEventData.get('isRepeating'))
             eventData["isAllVolunteerTraining"] = newEventData['isAllVolunteerTraining']
             eventData["isCeltsTraining"] = bool(newEventData.get('isCeltsTraining', False))
-            eventRecord = Event.create(**eventData)            
+            eventData["isLaborOnly"] = newEventData['isLaborOnly']
+            eventRecord = Event.create(**eventData)          
         else:
             eventRecord = Event.get_by_id(newEventData['id'])
             for key, value in eventData.items():
