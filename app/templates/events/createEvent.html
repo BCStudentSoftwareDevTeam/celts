@@ -235,7 +235,7 @@
         </div>
       </div>
       {% endif %}
-      {% if eventData.isLaborOnly %}
+      {% if eventData.isLaborOnly and not eventData.isCeltsTraining %}
       <div class="row col-md-12 mb-4">
         <div class="form-group">
           <label class="form-label fw-bold">Invite Labor Students</label>

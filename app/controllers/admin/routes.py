@@ -146,7 +146,7 @@ def createEvent(templateid, programid):
                 if not success:
                     flash(message, 'warning')
 
-            if request.form.get("inviteLaborStudents") and savedEvents[0].isLaborOnly:
+            if request.form.get("inviteLaborStudents") and savedEvents[0].isLaborOnly and not savedEvents[0].isCeltsTraining:
                 # Weekly labor meetings are usually created as a series, so invite to every event in it
                 invitedStudents = []
                 for savedEvent in savedEvents:
@@ -346,7 +346,7 @@ def eventDisplay(eventId):
         if savedEvents:
             rsvpCohorts = request.form.getlist("cohorts[]")
             updateEventCohorts(savedEvents[0], rsvpCohorts)
-            if request.form.get("inviteLaborStudents") and savedEvents[0].isLaborOnly:
+            if request.form.get("inviteLaborStudents") and savedEvents[0].isLaborOnly and not savedEvents[0].isCeltsTraining:
                 invitedStudents = inviteLaborStudentsToEvent(savedEvents[0])
                 if invitedStudents:
                     createActivityLog(f"Invited {len(invitedStudents)} active labor students to {savedEvents[0].name}.")
