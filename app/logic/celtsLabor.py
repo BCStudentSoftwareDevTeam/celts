@@ -7,6 +7,7 @@ from app import app
 from app.models.user import User
 from app.models.celtsLabor import CeltsLabor
 from app.models.term import Term
+from app.models.event import Event
 from app.models.eventRsvp import EventRsvp
 from app.logic.createLogs import createRsvpLog
 
@@ -143,8 +144,8 @@ def getActiveLaborStudents(term):
         labor attendance report uses (laborAttendanceByTerm in volunteerSpreadsheet.py).
     """
     return list(User.select()
-                    .join(CeltsLabor, on=(CeltsLabor.user == User.username))
-                    .join(Term, on=(CeltsLabor.term == Term.id))
+                    .join(CeltsLabor)
+                    .join(Term)
                     .where((CeltsLabor.term == term) |
                            ((CeltsLabor.isAcademicYear == True) & (Term.academicYear == term.academicYear)))
                     .distinct()
@@ -153,15 +154,23 @@ def getActiveLaborStudents(term):
 def inviteLaborStudentsToEvent(event):
     """
         RSVP every active labor student for the event's term to the event, and record
-        each one in the event's RSVP log.
+        each one in the event's RSVP log. Marks the event as invited, unless there were
+        no active labor students to invite.
     """
+    activeStudents = getActiveLaborStudents(event.term)
+    if not activeStudents:
+        return []
+
     alreadyRsvped = {rsvp.user_id for rsvp in EventRsvp.select(EventRsvp.user).where(EventRsvp.event == event)}
-    newStudents = [student for student in getActiveLaborStudents(event.term) if student.username not in alreadyRsvped]
+    newStudents = [student for student in activeStudents if student.username not in alreadyRsvped]
 
     if newStudents:
         rsvpTime = datetime.now()
         EventRsvp.insert_many([{"user": student, "event": event, "rsvpTime": rsvpTime} for student in newStudents]).execute()
         for student in newStudents:
             createRsvpLog(eventId=event.id, content=f"Added {student.fullName} to RSVP list.")
+
+    event.laborStudentsInvited = True
+    event.save(only=[Event.laborStudentsInvited])
 
     return newStudents

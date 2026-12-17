@@ -12,7 +12,8 @@ class Event(baseModel):
     location = CharField()
     isFoodProvided = BooleanField(default=False)
     allowsLabor = BooleanField(default=False)             # Event has some labor students working in addition to volunteers
-    isLaborOnly = BooleanField(default=False)               # Event is a labor meeting, specifically for labor students only 
+    isLaborOnly = BooleanField(default=False)               # Event is a labor meeting, specifically for labor students only
+    laborStudentsInvited = BooleanField(default=False)      # All active labor students were invited to this labor meeting
     isTraining = BooleanField(default=False)                # Event is a training for a Program (required by volunteers to earn service hours in that program)
     isAllVolunteerTraining = BooleanField(default=False)    # Event is an All Volunteers Training (required to earn any service hours)
     isCeltsTraining = BooleanField(default=False)           # Event is a CELTS labor training (required by all CELTS labor students)

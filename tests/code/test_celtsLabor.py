@@ -297,13 +297,21 @@ def test_inviteLaborStudentsToEvent():
             event = Event.create(name="Labor Meeting", term=spring2021, program=9, description="", location="CELTS",
                                  startDate="2021-02-01", timeStart="12:00", timeEnd="13:00", isLaborOnly=True)
             EventRsvp.create(user="ayisie", event=event)
+            assert not Event.get_by_id(event.id).laborStudentsInvited
 
-            # ayisie already RSVP'd, so only neillz is added
+            # ayisie already RSVP'd, so only neillz is added, and the event is marked as invited
             assert [s.username for s in inviteLaborStudentsToEvent(event)] == ["neillz"]
             assert EventRsvp.select().where(EventRsvp.event == event).count() == 2
+            assert Event.get_by_id(event.id).laborStudentsInvited
 
             # running it again adds nobody
             assert inviteLaborStudentsToEvent(event) == []
             assert EventRsvp.select().where(EventRsvp.event == event).count() == 2
+
+            # with no active labor students, the event is not marked as invited
+            emptyTermEvent = Event.create(name="Labor Meeting", term=Term.get_by_id(4), program=9, description="", location="CELTS",
+                                          startDate="2021-09-01", timeStart="12:00", timeEnd="13:00", isLaborOnly=True)
+            assert inviteLaborStudentsToEvent(emptyTermEvent) == []
+            assert not Event.get_by_id(emptyTermEvent.id).laborStudentsInvited
 
         transaction.rollback()

@@ -240,10 +240,11 @@
         <div class="form-group">
           <label class="form-label fw-bold">Invite Labor Students</label>
           <div class="form-check">
-            <input class="form-check-input" type="checkbox" name="inviteLaborStudents" id="inviteLaborStudents">
+            <input class="form-check-input" type="checkbox" name="inviteLaborStudents" id="inviteLaborStudents"
+            {{ "checked disabled" if eventData.laborStudentsInvited }}>
             <label class="form-check-label" for="inviteLaborStudents">
               Invite all active Labor students
-              <span class="text-muted">(everyone with a CELTS labor position in this event's term{{ "; anyone already invited is skipped" if event }})</span>
+              <span class="text-muted">(everyone with a CELTS labor position in this event's term)</span>
             </label>
           </div>
         </div>
