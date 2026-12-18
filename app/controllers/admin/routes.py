@@ -346,12 +346,12 @@ def eventDisplay(eventId):
         if savedEvents:
             rsvpCohorts = request.form.getlist("cohorts[]")
             updateEventCohorts(savedEvents[0], rsvpCohorts)
-            if request.form.get("inviteLaborStudents") and not savedEvents[0].laborStudentsInvited:
+            if request.form.get("inviteLaborStudents"):
                 invitedStudents = inviteLaborStudentsToEvent(savedEvents[0])
                 if invitedStudents:
                     createActivityLog(f"Invited {len(invitedStudents)} active labor students to {savedEvents[0].name}.")
                     flash(f"Invited {len(invitedStudents)} labor students.", "success")
-                elif not savedEvents[0].laborStudentsInvited:
+                else:
                     flash(f"No active labor students were found for {savedEvents[0].term.description}.", 'warning')
             flash("Event successfully updated!", "success")
             return redirect(url_for("admin.eventDisplay", eventId = event.id))
