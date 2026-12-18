@@ -6,6 +6,8 @@ from app import app
 from app.models.user import User
 from app.models.celtsLabor import CeltsLabor
 from app.models.term import Term
+from app.models.eventRsvp import EventRsvp
+from app.logic.createLogs import createRsvpLog
 
 def getCeltsLaborFromLsf():
     """
@@ -130,3 +132,36 @@ def getCeltsLaborHistory(volunteer):
                                       .order_by(Term.termOrder.asc()))
 
     return [(p.positionTitle, f"AY {p.term.academicYear}" if p.isAcademicYear else p.term.description) for p in laborHistoryList]
+
+def getActiveLaborStudents(term):
+    """
+        Return the students who hold a CELTS labor position during the given term.
+
+        Academic-year positions are stored on the Fall term of that year, so they also
+        count for the Spring term of the same academic year. This is the same rule the
+        labor attendance report uses (laborAttendanceByTerm in volunteerSpreadsheet.py).
+    """
+    return list(User.select()
+                    .join(CeltsLabor)
+                    .join(Term)
+                    .where((CeltsLabor.term == term) |
+                           ((CeltsLabor.isAcademicYear == True) & (Term.academicYear == term.academicYear)))
+                    .distinct()
+                    .order_by(User.lastName, User.firstName))
+
+def inviteLaborStudentsToEvent(event):
+    """
+        RSVP every active labor student for the event's term to the event, and record
+        each one in the event's RSVP log.
+    """
+    activeStudents = getActiveLaborStudents(event.term)
+
+    alreadyRsvped = {rsvp.user_id for rsvp in EventRsvp.select(EventRsvp.user).where(EventRsvp.event == event)}
+    newStudents = [student for student in activeStudents if student.username not in alreadyRsvped]
+
+    if newStudents:
+        EventRsvp.insert_many([{"user": student, "event": event} for student in newStudents]).execute()
+        for student in newStudents:
+            createRsvpLog(eventId=event.id, content=f"Added {student.fullName} to RSVP list.")
+
+    return newStudents

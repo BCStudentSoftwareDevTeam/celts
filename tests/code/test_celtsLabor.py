@@ -1,11 +1,15 @@
 import pytest
+from flask import g
 
+from app import app
 from app.models import mainDB
 from app.models.user import User
 from app.models.celtsLabor import CeltsLabor
 from app.models.term import Term
+from app.models.event import Event
+from app.models.eventRsvp import EventRsvp
 
-from app.logic.celtsLabor import updateCeltsLaborFromLsf, collapsePositions, refreshCeltsLaborRecords, getCeltsLaborHistory
+from app.logic.celtsLabor import updateCeltsLaborFromLsf, collapsePositions, refreshCeltsLaborRecords, getCeltsLaborHistory, getActiveLaborStudents, inviteLaborStudentsToEvent
 from app.logic import celtsLabor
 
 @pytest.mark.integration
@@ -260,5 +264,55 @@ def test_getCeltsLaborHistory():
         testDataMupotsalHistoryFallSpring = [('Bonner Manager', 'AY 2020-2021'), ('Habitat For Humanity Cord.', 'Spring 2021')]
 
         assert testDataMupotsalHistoryFallSpring == getCeltsLaborHistory(mupotsal)
+
+        transaction.rollback()
+
+@pytest.mark.integration
+def test_getActiveLaborStudents():
+    with mainDB.atomic() as transaction:
+        CeltsLabor.delete().execute()
+        fall2020, spring2021, fall2021 = Term.get_by_id(1), Term.get_by_id(2), Term.get_by_id(4)
+
+        CeltsLabor.create(user="neillz", positionTitle="AY Position", term=fall2020, isAcademicYear=True)
+        CeltsLabor.create(user="ayisie", positionTitle="Spring Position", term=spring2021, isAcademicYear=False)
+
+        # academic-year positions count for Fall and Spring of that year
+        assert [s.username for s in getActiveLaborStudents(fall2020)] == ["neillz"]
+        assert sorted(s.username for s in getActiveLaborStudents(spring2021)) == ["ayisie", "neillz"]
+        # nobody is active in a different academic year
+        assert getActiveLaborStudents(fall2021) == []
+
+        transaction.rollback()
+
+@pytest.mark.integration
+def test_inviteLaborStudentsToEvent():
+    with mainDB.atomic() as transaction:
+        with app.app_context():
+            g.current_user = "ramsayb2"
+            CeltsLabor.delete().execute()
+            spring2021 = Term.get_by_id(2)
+            CeltsLabor.create(user="neillz", positionTitle="AY Position", term=Term.get_by_id(1), isAcademicYear=True)
+            CeltsLabor.create(user="ayisie", positionTitle="Spring Position", term=spring2021, isAcademicYear=False)
+
+            event = Event.create(name="Labor Meeting", term=spring2021, program=9, description="", location="CELTS",
+                                 startDate="2021-02-01", timeStart="12:00", timeEnd="13:00", isLaborOnly=True)
+            # no labor student is RSVP'd yet, so the event doesn't count as invited
+            assert not event.laborStudentsInvited
+
+            # ayisie already RSVP'd, so only neillz is added
+            EventRsvp.create(user="ayisie", event=event)
+            assert [s.username for s in inviteLaborStudentsToEvent(event)] == ["neillz"]
+            assert EventRsvp.select().where(EventRsvp.event == event).count() == 2
+            assert event.laborStudentsInvited
+
+            # running it again adds nobody
+            assert inviteLaborStudentsToEvent(event) == []
+            assert EventRsvp.select().where(EventRsvp.event == event).count() == 2
+
+            # with no active labor students there is nobody to invite, so the event counts as invited
+            emptyTermEvent = Event.create(name="Labor Meeting", term=Term.get_by_id(4), program=9, description="", location="CELTS",
+                                          startDate="2021-09-01", timeStart="12:00", timeEnd="13:00", isLaborOnly=True)
+            assert inviteLaborStudentsToEvent(emptyTermEvent) == []
+            assert emptyTermEvent.laborStudentsInvited
 
         transaction.rollback()

@@ -12,7 +12,7 @@ class Event(baseModel):
     location = CharField()
     isFoodProvided = BooleanField(default=False)
     allowsLabor = BooleanField(default=False)             # Event has some labor students working in addition to volunteers
-    isLaborOnly = BooleanField(default=False)               # Event is a labor meeting, specifically for labor students only 
+    isLaborOnly = BooleanField(default=False)               # Event is a labor meeting, specifically for labor students only
     isTraining = BooleanField(default=False)                # Event is a training for a Program (required by volunteers to earn service hours in that program)
     isAllVolunteerTraining = BooleanField(default=False)    # Event is an All Volunteers Training (required to earn any service hours)
     isCeltsTraining = BooleanField(default=False)           # Event is a CELTS labor training (required by all CELTS labor students)
@@ -105,7 +105,19 @@ class Event(baseModel):
     def isFirstRepeatingEvent(self):
         firstRepeatingEvent = Event.select().where(Event.seriesId==self.seriesId).order_by(Event.id).get()
         return firstRepeatingEvent.id == self.id
-    
+
+    @property
+    def laborStudentsInvited(self):
+        """
+        True if the event's term has no active labor students, or if at least one of them is RSVP'd to this event.
+        """
+        from app.models.eventRsvp import EventRsvp  # Must defer import until now to avoid circular reference
+        from app.logic.celtsLabor import getActiveLaborStudents
+        activeUsernames = [student.username for student in getActiveLaborStudents(self.term)]
+        if not activeUsernames:
+            return True
+        return EventRsvp.select().where((EventRsvp.event == self) & (EventRsvp.user.in_(activeUsernames))).exists()
+
     @property
     def relativeTime(self):
         relativeTime = datetime.combine(self.startDate, self.timeStart) - datetime.now()
