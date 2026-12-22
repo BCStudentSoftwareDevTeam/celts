@@ -1,4 +1,4 @@
-from peewee import JOIN, fn, DoesNotExist, Case
+from peewee import JOIN, DoesNotExist, Case
 from flask import g
 from app.models.event import Event
 from app.models.term import Term
