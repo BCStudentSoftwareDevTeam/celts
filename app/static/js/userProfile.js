@@ -460,8 +460,8 @@ $("#confirmDeleteNote").click(function () {
   const bonnerStudent = $("#bonnerStudent").data('username')
   if (bonnerStudent === "False"){
     $("#bonnerStudent").prop("hidden", true)
-  }; // end document.ready()
-
+  }
+}); // end document.ready()
 
 // Update program manager status
 function updateManagers(el, volunteerUsername ) {
