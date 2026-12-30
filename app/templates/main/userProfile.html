@@ -44,7 +44,9 @@
 </div>
 
 <div class="profile-links">
+  {% if volunteer == g.current_user or g.current_user.isCeltsAdmin %}
   <a class="btn btn-warning btn-sm" role="button" data-bs-toggle="modal" data-bs-target="#editVolunteerModal">Edit Personal Information</a>
+  {% endif %}
 
   {% if volunteer == g.current_user or g.current_user.isCeltsAdmin %}
     <a href="/profile/{{volunteer.username}}/travelForm" class="btn btn-primary btn-sm" target="_blank">Print Travel Form</a>
